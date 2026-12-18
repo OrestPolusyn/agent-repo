@@ -19,6 +19,9 @@ export function SearchBox({ value, onChange, disabled, notFound }: SearchBoxProp
   useEffect(() => {
     if (disabled || !restoreFocusRef.current) return
     restoreFocusRef.current = false
+    // The user moved to another element while the field was disabled: leave the focus there.
+    const active = document.activeElement
+    if (active && active !== document.body && active !== inputRef.current) return
     inputRef.current?.focus()
   }, [disabled])
 

@@ -35,6 +35,9 @@ function App() {
   /** The character whose details are open. */
   const [selected, setSelected] = useState<CharacterCardData | null>(null)
 
+  // After a failed search, `displayed` is the result of an older search and its cards are hidden.
+  const failedNewSearch = status === 'error' && request.name !== displayed?.name
+
   const goToPage = (page: number) => {
     if (!displayed) return
     hideNonLatin()
@@ -95,7 +98,7 @@ function App() {
         )}
       </main>
 
-      {displayed && displayed.info.pages > 0 && (
+      {displayed && displayed.info.pages > 0 && !failedNewSearch && (
         <Pagination
           // While another page of the same result loads, show the page that was asked for.
           page={request.name === displayed.name ? request.page : displayed.page}

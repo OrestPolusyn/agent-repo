@@ -51,8 +51,8 @@ export function createRetryGate(signal: AbortSignal, onWait?: (wait: RetryWait) 
 
   async function run<T>(attempt: () => Promise<AttemptResult<T>>): Promise<AttemptResult<T>> {
     for (let failures = 0; ; failures += 1) {
-      const pauseMs = pausedUntil - Date.now()
-      if (pauseMs > 0) await sleep(pauseMs, signal)
+      // Another request can extend the pause during the sleep, so check it again after each sleep.
+      while (!signal.aborted && pausedUntil > Date.now()) await sleep(pausedUntil - Date.now(), signal)
       if (signal.aborted) return { ok: false }
 
       const result = await attempt()

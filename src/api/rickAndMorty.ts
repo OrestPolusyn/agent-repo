@@ -118,13 +118,28 @@ export async function fetchEpisodes(ids: number[], gate: RetryGate): Promise<Epi
 
 /**
  * Loads an image into the browser cache, retrying after a pause when it fails
- * (images come from the same rate-limited host). Resolves false if every attempt fails or on abort.
+ * (images come from the same rate-limited host). Resolves false if the image does not exist, if
+ * every attempt fails or on abort.
  */
 export async function preloadImage(src: string, gate: RetryGate): Promise<boolean> {
-  const result = await gate.run(async (): Promise<AttemptResult<true>> =>
-    (await loadImageOnce(src, gate.signal)) ? { ok: true, value: true } : { ok: false },
-  )
-  return result.ok
+  const result = await gate.run(async (): Promise<AttemptResult<boolean>> => {
+    if (await loadImageOnce(src, gate.signal)) return { ok: true, value: true }
+    // A missing image stays missing: finish now, because the page waits for every image.
+    if (await isImageMissing(src, gate.signal)) return { ok: true, value: false }
+    return { ok: false }
+  })
+  return result.ok && result.value
+}
+
+/** An image error does not say why the image failed, so this asks the API for the HTTP status. */
+async function isImageMissing(src: string, signal: AbortSignal): Promise<boolean> {
+  try {
+    const response = await fetch(src, { method: 'HEAD', signal })
+    return response.status === 404
+  } catch {
+    // Rate limit (no CORS header), network error or abort: the image may exist.
+    return false
+  }
 }
 
 function loadImageOnce(src: string, signal: AbortSignal): Promise<boolean> {
