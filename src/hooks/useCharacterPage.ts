@@ -19,21 +19,31 @@ export interface CharacterCardData {
   firstEpisode: Episode | null
 }
 
+/** The result the page shows: the last load that found characters. */
+export interface DisplayedResult {
+  /** Search text of this result; '' for the full catalog. */
+  name: string
+  page: number
+  info: PageInfo
+  characters: CharacterCardData[]
+}
+
 interface LoadState {
-  /** Identifies the request (page + retry attempt) this state belongs to. */
+  /** Identifies the request (search name + page + retry attempt) this state belongs to. */
   key: string
   status: LoadStatus
   doneSteps: number
   /** 0 until the character list arrives; then 2 (two JSON requests) + one step per image. */
   totalSteps: number
-  characters: CharacterCardData[]
+  /** True when the search finished and matched no characters. */
+  notFound: boolean
   error: string | null
   /** Set when a request failed and all requests wait before the next try. */
   retryWait: RetryWait | null
 }
 
 function emptyState(key: string): LoadState {
-  return { key, status: 'loading', doneSteps: 0, totalSteps: 0, characters: [], error: null, retryWait: null }
+  return { key, status: 'loading', doneSteps: 0, totalSteps: 0, notFound: false, error: null, retryWait: null }
 }
 
 /** How long the bar stays at 100% before the cards replace it, so the user can see it complete. */
@@ -44,10 +54,14 @@ export function toPercent(doneSteps: number, totalSteps: number): number {
   return Math.min(100, Math.round((doneSteps / totalSteps) * 100))
 }
 
-export function useCharacterPage(page: number) {
+/**
+ * Loads one page of characters, filtered by `name` when it is not empty.
+ * A search that matches nothing keeps the previous result in `displayed` and sets `notFoundName`.
+ */
+export function useCharacterPage(page: number, name: string) {
   const [attempt, setAttempt] = useState(0)
-  const [info, setInfo] = useState<PageInfo | null>(null)
-  const key = `${page}:${attempt}`
+  const [displayed, setDisplayed] = useState<DisplayedResult | null>(null)
+  const key = `${name}:${page}:${attempt}`
   const [state, setState] = useState<LoadState>(() => emptyState(key))
 
   useEffect(() => {
@@ -62,9 +76,8 @@ export function useCharacterPage(page: number) {
 
     async function load() {
       try {
-        const data = await fetchCharacterPage(page, gate)
+        const data = await fetchCharacterPage(page, gate, name)
         if (signal.aborted) return
-        setInfo(data.info)
         const totalSteps = 2 + data.results.length
         update({ doneSteps: 1, totalSteps })
 
@@ -89,9 +102,15 @@ export function useCharacterPage(page: number) {
         await sleep(COMPLETE_HOLD_MS, signal)
         if (signal.aborted) return
 
-        update({
-          status: 'success',
-          doneSteps: totalSteps,
+        if (name && data.results.length === 0) {
+          update({ status: 'success', doneSteps: totalSteps, notFound: true })
+          return
+        }
+
+        setDisplayed({
+          name,
+          page,
+          info: data.info,
           characters: data.results.map((character, index) => {
             const episodeId = firstEpisodeIds[index]
             return {
@@ -103,6 +122,7 @@ export function useCharacterPage(page: number) {
             }
           }),
         })
+        update({ status: 'success', doneSteps: totalSteps })
       } catch (error) {
         if (signal.aborted) return
         update({ status: 'error', error: error instanceof Error ? error.message : String(error) })
@@ -111,7 +131,7 @@ export function useCharacterPage(page: number) {
 
     void load()
     return () => controller.abort()
-  }, [page, key])
+  }, [page, name, key])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
@@ -121,10 +141,10 @@ export function useCharacterPage(page: number) {
     progress: toPercent(current.doneSteps, current.totalSteps),
     doneSteps: current.doneSteps,
     totalSteps: current.totalSteps,
-    characters: current.characters,
+    displayed,
+    notFoundName: current.notFound ? name : null,
     error: current.error,
     retryWait: current.retryWait,
-    info,
     retry,
   }
 }

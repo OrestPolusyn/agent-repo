@@ -28,6 +28,46 @@
   min-height: 50vh;
 }
 
+/* Search */
+.search {
+  max-width: 420px;
+  margin-bottom: 1.5rem;
+}
+
+.search__label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.search__input {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.search__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.search__input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.search__message {
+  min-height: 1.5em;
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
 /* Progress bar */
 .progress {
   max-width: 480px;

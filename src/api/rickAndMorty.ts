@@ -28,13 +28,20 @@ interface CharacterPageResponse {
   results: Character[]
 }
 
+interface GetJsonOptions {
+  /** Resolve null on HTTP 404 instead of throwing. The API answers 404 when a filter matches nothing. */
+  notFoundAsNull?: boolean
+}
+
 /**
  * A rate-limited response (HTTP 429) has no CORS header, so the browser reports it only as a
  * network error ("Failed to fetch"). Network errors, 429 and 5xx are therefore retried.
  */
-async function getJson<T>(url: string, gate: RetryGate): Promise<T> {
+async function getJson<T>(url: string, gate: RetryGate): Promise<T>
+async function getJson<T>(url: string, gate: RetryGate, options: GetJsonOptions): Promise<T | null>
+async function getJson<T>(url: string, gate: RetryGate, options: GetJsonOptions = {}): Promise<T | null> {
   const { signal } = gate
-  const result = await gate.run(async (): Promise<AttemptResult<T>> => {
+  const result = await gate.run(async (): Promise<AttemptResult<T | null>> => {
     let response: Response
     try {
       response = await fetch(url, { signal })
@@ -43,6 +50,7 @@ async function getJson<T>(url: string, gate: RetryGate): Promise<T> {
       return { ok: false }
     }
     if (response.status === 429 || response.status >= 500) return { ok: false }
+    if (response.status === 404 && options.notFoundAsNull) return { ok: true, value: null }
     if (!response.ok) {
       throw new Error(`Request failed: ${response.status} ${response.statusText}`)
     }
@@ -55,8 +63,27 @@ async function getJson<T>(url: string, gate: RetryGate): Promise<T> {
   return result.value
 }
 
-export function fetchCharacterPage(page: number, gate: RetryGate): Promise<CharacterPageResponse> {
-  return getJson<CharacterPageResponse>(`${API_BASE}/character?page=${page}`, gate)
+const EMPTY_PAGE: CharacterPageResponse = {
+  info: { count: 0, pages: 0, next: null, prev: null },
+  results: [],
+}
+
+/**
+ * Gets one page of characters. With `name`, only characters whose name contains it
+ * (case-insensitive); a name that matches nothing gives an empty page instead of an error.
+ */
+export async function fetchCharacterPage(
+  page: number,
+  gate: RetryGate,
+  name = '',
+): Promise<CharacterPageResponse> {
+  const params = new URLSearchParams({ page: String(page) })
+  const url = `${API_BASE}/character?`
+  if (!name) return getJson<CharacterPageResponse>(url + params.toString(), gate)
+
+  params.set('name', name)
+  const data = await getJson<CharacterPageResponse>(url + params.toString(), gate, { notFoundAsNull: true })
+  return data ?? EMPTY_PAGE
 }
 
 /** Returns the numeric id at the end of an episode URL, or null if there is none. */

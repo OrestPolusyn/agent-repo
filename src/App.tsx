@@ -3,16 +3,33 @@ import { CharacterCard } from './components/CharacterCard'
 import { Pagination } from './components/Pagination'
 import { ProgressBar } from './components/ProgressBar'
 import { RetryNotice } from './components/RetryNotice'
+import { MIN_SEARCH_LENGTH, SearchBox } from './components/SearchBox'
 import { useCharacterPage } from './hooks/useCharacterPage'
+import { useDebouncedValue } from './hooks/useDebouncedValue'
 import './App.css'
 
-function App() {
-  const [page, setPage] = useState(1)
-  const { status, progress, doneSteps, totalSteps, characters, error, retryWait, info, retry } =
-    useCharacterPage(page)
+/** Pause after the last key press before the search starts. */
+const SEARCH_DELAY_MS = 400
 
-  const goToPage = (nextPage: number) => {
-    setPage(nextPage)
+function App() {
+  const [query, setQuery] = useState('')
+  const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
+  const searchName = debouncedQuery.length >= MIN_SEARCH_LENGTH ? debouncedQuery : ''
+
+  const [request, setRequest] = useState({ name: '', page: 1 })
+  // A new search text starts again from page 1.
+  const [lastSearchName, setLastSearchName] = useState(searchName)
+  if (searchName !== lastSearchName) {
+    setLastSearchName(searchName)
+    setRequest({ name: searchName, page: 1 })
+  }
+
+  const { status, progress, doneSteps, totalSteps, displayed, notFoundName, error, retryWait, retry } =
+    useCharacterPage(request.page, request.name)
+
+  const goToPage = (page: number) => {
+    if (!displayed) return
+    setRequest({ name: displayed.name, page })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -20,8 +37,16 @@ function App() {
     <div className="app">
       <header className="app__header">
         <h1 className="app__title">Rick and Morty Characters</h1>
-        {info && <p className="app__count">{info.count} characters</p>}
+        {displayed && (
+          <p className="app__count">
+            {displayed.name
+              ? `${displayed.info.count} characters match “${displayed.name}”`
+              : `${displayed.info.count} characters`}
+          </p>
+        )}
       </header>
+
+      <SearchBox value={query} onChange={setQuery} disabled={status === 'loading'} notFoundName={notFoundName} />
 
       <main className="app__main">
         {status === 'loading' && (
@@ -44,9 +69,9 @@ function App() {
           </div>
         )}
 
-        {status === 'success' && (
+        {status === 'success' && displayed && (
           <ul className="grid">
-            {characters.map((character) => (
+            {displayed.characters.map((character) => (
               <li key={character.id}>
                 <CharacterCard character={character} />
               </li>
@@ -55,8 +80,14 @@ function App() {
         )}
       </main>
 
-      {info && (
-        <Pagination page={page} totalPages={info.pages} disabled={status === 'loading'} onChange={goToPage} />
+      {displayed && displayed.info.pages > 0 && (
+        <Pagination
+          // While another page of the same result loads, show the page that was asked for.
+          page={request.name === displayed.name ? request.page : displayed.page}
+          totalPages={displayed.info.pages}
+          disabled={status === 'loading'}
+          onChange={goToPage}
+        />
       )}
     </div>
   )
