@@ -5,6 +5,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rick and Morty Catalog</title>
+    <script>
+      // Sets the theme before the first paint, so a reload does not flash the other theme.
+      // It cannot import src/hooks/useTheme.ts, so keep these the same in both files:
+      // the storage key, the valid values and the fallback to the system theme.
+      ;(function () {
+        var theme = null
+        try {
+          theme = localStorage.getItem('theme')
+        } catch (error) {
+          // localStorage is blocked: use the system theme.
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

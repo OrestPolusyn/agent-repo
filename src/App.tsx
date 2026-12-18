@@ -4,6 +4,7 @@ import { Pagination } from './components/Pagination'
 import { ProgressBar } from './components/ProgressBar'
 import { RetryNotice } from './components/RetryNotice'
 import { SearchBox } from './components/SearchBox'
+import { ThemeToggle } from './components/ThemeToggle'
 import { useCharacterPage } from './hooks/useCharacterPage'
 import { useDebouncedValue } from './hooks/useDebouncedValue'
 import { useNotFound } from './hooks/useNotFound'
@@ -48,6 +49,7 @@ function App() {
               : `${displayed.info.count} characters`}
           </p>
         )}
+        <ThemeToggle />
       </header>
 
       <SearchBox

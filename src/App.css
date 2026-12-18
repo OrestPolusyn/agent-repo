@@ -4,28 +4,56 @@
   padding: 2rem 1.25rem 3rem;
 }
 
+/* The counter appears after loading. Fixed grid areas keep the theme toggle in place when it does. */
 .app__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  display: grid;
+  grid-template: 'title count toggle' auto / auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: 0.5rem 1rem;
   margin-bottom: 1.75rem;
 }
 
 .app__title {
+  grid-area: title;
   margin: 0;
   font-size: clamp(1.5rem, 3vw, 2.1rem);
   line-height: 1.2;
 }
 
 .app__count {
+  grid-area: count;
+  align-self: center;
   margin: 0;
   color: var(--text-muted);
+  text-align: right;
+}
+
+.app__header .theme-toggle {
+  grid-area: toggle;
+}
+
+@media (max-width: 719px) {
+  .app__header {
+    grid-template:
+      'title title' auto
+      'count toggle' auto / minmax(0, 1fr) auto;
+  }
 }
 
 .app__main {
   min-height: 50vh;
+}
+
+/* Theme toggle */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.theme-toggle__icon {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 /* Search */
@@ -56,9 +84,19 @@
   outline-offset: 1px;
 }
 
+.search__input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
 .search__input:disabled {
-  opacity: 0.6;
+  opacity: 0.7;
   cursor: not-allowed;
+}
+
+/* The muted color is too faint once the field is partly transparent. */
+.search__input:disabled::placeholder {
+  color: var(--text);
 }
 
 .search__message {
@@ -88,6 +126,7 @@
 
 .progress__track {
   height: 10px;
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-raised);
   overflow: hidden;
