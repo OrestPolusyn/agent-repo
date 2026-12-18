@@ -6,7 +6,8 @@ import { RetryNotice } from './components/RetryNotice'
 import { SearchBox } from './components/SearchBox'
 import { useCharacterPage } from './hooks/useCharacterPage'
 import { useDebouncedValue } from './hooks/useDebouncedValue'
-import { hasNonLatinLetter, MIN_SEARCH_LENGTH, type NotFound } from './search'
+import { useNotFound } from './hooks/useNotFound'
+import { hasNonLatinLetter, toSearchText } from './search'
 import './App.css'
 
 /** Pause after the last key press before the search starts. */
@@ -14,32 +15,24 @@ const SEARCH_DELAY_MS = 400
 
 function App() {
   const [query, setQuery] = useState('')
-  const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
-  const searchName = debouncedQuery.length >= MIN_SEARCH_LENGTH ? debouncedQuery : ''
-  // Text with non-Latin letters cannot match any name: no request, the last result stays.
-  const isNonLatin = hasNonLatinLetter(searchName)
+  const searchText = toSearchText(useDebouncedValue(query, SEARCH_DELAY_MS))
 
   const [request, setRequest] = useState({ name: '', page: 1 })
-  // Paging hides the non-Latin message, as a new page load hides the API's "no match" message.
-  const [nonLatinHidden, setNonLatinHidden] = useState(false)
-  // A new search text starts again from page 1.
-  const [lastSearchName, setLastSearchName] = useState(searchName)
-  if (searchName !== lastSearchName) {
-    setLastSearchName(searchName)
-    setNonLatinHidden(false)
-    if (!isNonLatin) setRequest({ name: searchName, page: 1 })
+  // A new search text starts again from page 1. Text with non-Latin letters cannot match
+  // any name: no request, the last result stays.
+  const [lastSearchText, setLastSearchText] = useState(searchText)
+  if (searchText !== lastSearchText) {
+    setLastSearchText(searchText)
+    if (!hasNonLatinLetter(searchText)) setRequest({ name: searchText, page: 1 })
   }
 
   const { status, progress, doneSteps, totalSteps, displayed, notFoundName, error, retryWait, retry } =
     useCharacterPage(request.page, request.name)
-
-  let notFound: NotFound | null = null
-  if (isNonLatin && !nonLatinHidden) notFound = { name: searchName, reason: 'non-latin' }
-  else if (notFoundName !== null) notFound = { name: notFoundName, reason: 'no-match' }
+  const { notFound, hideNonLatin } = useNotFound(searchText, notFoundName)
 
   const goToPage = (page: number) => {
     if (!displayed) return
-    setNonLatinHidden(true)
+    hideNonLatin()
     setRequest({ name: displayed.name, page })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { MIN_SEARCH_LENGTH, type NotFound } from '../search'
+import { isTooShortToSearch, MIN_SEARCH_LENGTH, type NotFound } from '../search'
 
 interface SearchBoxProps {
   value: string
@@ -22,12 +22,11 @@ export function SearchBox({ value, onChange, disabled, notFound }: SearchBoxProp
     inputRef.current?.focus()
   }, [disabled])
 
-  const length = value.trim().length
   let message: string | null = null
-  if (length > 0 && length < MIN_SEARCH_LENGTH) {
+  if (isTooShortToSearch(value)) {
     message = `Enter at least ${MIN_SEARCH_LENGTH} characters to search`
   } else if (notFound) {
-    message = `No characters found for “${notFound.name}”.`
+    message = `No characters found for “${notFound.searchText}”.`
     if (notFound.reason === 'non-latin') message += ' Use Latin letters.'
   }
 
