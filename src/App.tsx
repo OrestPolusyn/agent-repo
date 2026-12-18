@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { CharacterCard } from './components/CharacterCard'
+import { CharacterModal } from './components/CharacterModal'
 import { Pagination } from './components/Pagination'
 import { ProgressBar } from './components/ProgressBar'
 import { RetryNotice } from './components/RetryNotice'
 import { SearchBox } from './components/SearchBox'
 import { ThemeToggle } from './components/ThemeToggle'
-import { useCharacterPage } from './hooks/useCharacterPage'
+import { useCharacterPage, type CharacterCardData } from './hooks/useCharacterPage'
 import { useDebouncedValue } from './hooks/useDebouncedValue'
 import { useNotFound } from './hooks/useNotFound'
 import { hasNonLatinLetter, toSearchText } from './search'
@@ -30,6 +31,9 @@ function App() {
   const { status, progress, doneSteps, totalSteps, displayed, notFoundName, error, retryWait, retry } =
     useCharacterPage(request.page, request.name)
   const { notFound, hideNonLatin } = useNotFound(searchText, notFoundName)
+
+  /** The character whose details are open. */
+  const [selected, setSelected] = useState<CharacterCardData | null>(null)
 
   const goToPage = (page: number) => {
     if (!displayed) return
@@ -84,7 +88,7 @@ function App() {
           <ul className="grid">
             {displayed.characters.map((character) => (
               <li key={character.id}>
-                <CharacterCard character={character} />
+                <CharacterCard character={character} onOpen={setSelected} />
               </li>
             ))}
           </ul>
@@ -100,6 +104,8 @@ function App() {
           onChange={goToPage}
         />
       )}
+
+      {selected && <CharacterModal character={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }

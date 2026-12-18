@@ -184,11 +184,23 @@
 }
 
 .card {
+  position: relative;
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  transition: border-color 0.15s;
+}
+
+.card:hover {
+  border-color: var(--accent);
+}
+
+/* The button's own outline would surround only the name; the whole card is the click area. */
+.card:has(.card__open:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .card__image {
@@ -216,6 +228,24 @@
   line-height: 1.3;
 }
 
+/* Looks like plain text; its click area covers the whole card. */
+.card__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.card__open:focus-visible {
+  outline: none;
+}
+
+.card__open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
 .card__episode {
   display: flex;
   flex-direction: column;
@@ -228,6 +258,154 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
+}
+
+/* Character modal */
+.modal {
+  width: min(720px, calc(100vw - 2rem));
+  max-width: none;
+  --modal-max-height: calc(100dvh - 2rem);
+  max-height: var(--modal-max-height);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+/*
+ * The page under the dialog does not scroll. The backdrop does not cover the space kept for the
+ * scrollbar (scrollbar-gutter), which shows the root background. So the root gets the color of the
+ * page under the backdrop (60% black), and the body keeps the normal color.
+ */
+:root:has(.modal[open]) {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 40%, black);
+}
+
+:root:has(.modal[open]) body {
+  background: var(--bg);
+}
+
+.modal__content {
+  display: flex;
+  flex-direction: column;
+  /* The dialog's max-height without its two 1px borders. */
+  max-height: calc(var(--modal-max-height) - 2px);
+}
+
+.modal__scroll {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  /* Keeps rows at full height, so a small window scrolls instead of squeezing the image row. */
+  grid-auto-rows: max-content;
+  align-items: start;
+  gap: 1.5rem;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.modal__image {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.modal__name {
+  margin: 0 0 0.9rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.modal__rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+.modal__label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.modal__value {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Small screens: compact, so that the details of most characters fit without scrolling. */
+@media (max-width: 639px), (max-height: 480px) {
+  .modal__scroll {
+    gap: 0.6rem 1rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .modal__name {
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+  }
+
+  .modal__rows {
+    gap: 0.4rem 1rem;
+    line-height: 1.35;
+  }
+
+  .modal__footer {
+    padding: 0.5rem 1rem;
+  }
+
+  .modal__footer button {
+    padding-block: 0.3rem;
+  }
+}
+
+/* Narrow screens, except phones in landscape: the image is above the details. */
+@media (max-width: 639px) and (not ((min-width: 480px) and (max-height: 480px))) {
+  .modal__scroll {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modal__image {
+    justify-self: center;
+    width: min(160px, 25dvh);
+  }
+}
+
+/* Phones in landscape: a small image beside the details. */
+@media (min-width: 480px) and (max-height: 480px) {
+  .modal {
+    --modal-max-height: calc(100dvh - 1rem);
+  }
+
+  .modal__scroll {
+    grid-template-columns: min(140px, 30dvh) minmax(0, 1fr);
+    padding-block: 0.6rem;
+  }
+
+  .modal__rows {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .modal__footer {
+    padding-block: 0.35rem;
+  }
 }
 
 /* Pagination */

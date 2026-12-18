@@ -12,6 +12,14 @@ export interface PageInfo {
 export interface Character {
   id: number
   name: string
+  status: string
+  species: string
+  /** Subspecies or a short note; '' when the character has none. */
+  type: string
+  gender: string
+  origin: { name: string }
+  /** Last known location. */
+  location: { name: string }
   image: string
   episode: string[]
 }
@@ -21,6 +29,11 @@ export interface Episode {
   name: string
   /** Episode code, for example "S01E01". */
   episode: string
+}
+
+/** Episode code and name as the page shows them, for example "S01E01 · Pilot". */
+export function formatEpisode({ episode, name }: Episode): string {
+  return `${episode} · ${name}`
 }
 
 interface CharacterPageResponse {

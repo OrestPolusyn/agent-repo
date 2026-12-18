@@ -14,9 +14,16 @@ export type LoadStatus = 'loading' | 'success' | 'error'
 export interface CharacterCardData {
   id: number
   name: string
+  status: string
+  species: string
+  type: string
+  gender: string
+  origin: string
+  location: string
   image: string
   imageLoaded: boolean
   firstEpisode: Episode | null
+  episodeCount: number
 }
 
 /** The result the page shows: the last load that found characters. */
@@ -116,9 +123,16 @@ export function useCharacterPage(page: number, name: string) {
             return {
               id: character.id,
               name: character.name,
+              status: character.status,
+              species: character.species,
+              type: character.type,
+              gender: character.gender,
+              origin: character.origin.name,
+              location: character.location.name,
               image: character.image,
               imageLoaded: imagesLoaded[index],
               firstEpisode: episodeId === null ? null : (episodesById.get(episodeId) ?? null),
+              episodeCount: character.episode.length,
             }
           }),
         })
