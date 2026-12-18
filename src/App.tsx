@@ -3,7 +3,7 @@ import { CharacterCard } from './components/CharacterCard'
 import { Pagination } from './components/Pagination'
 import { ProgressBar } from './components/ProgressBar'
 import { RetryNotice } from './components/RetryNotice'
-import { MIN_SEARCH_LENGTH, SearchBox } from './components/SearchBox'
+import { MIN_SEARCH_LENGTH, NON_LATIN_LETTER, SearchBox } from './components/SearchBox'
 import { useCharacterPage } from './hooks/useCharacterPage'
 import { useDebouncedValue } from './hooks/useDebouncedValue'
 import './App.css'
@@ -15,13 +15,15 @@ function App() {
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
   const searchName = debouncedQuery.length >= MIN_SEARCH_LENGTH ? debouncedQuery : ''
+  // Text with non-Latin letters cannot match any name: no request, the last result stays.
+  const nonLatinName = NON_LATIN_LETTER.test(searchName) ? searchName : null
 
   const [request, setRequest] = useState({ name: '', page: 1 })
   // A new search text starts again from page 1.
   const [lastSearchName, setLastSearchName] = useState(searchName)
   if (searchName !== lastSearchName) {
     setLastSearchName(searchName)
-    setRequest({ name: searchName, page: 1 })
+    if (nonLatinName === null) setRequest({ name: searchName, page: 1 })
   }
 
   const { status, progress, doneSteps, totalSteps, displayed, notFoundName, error, retryWait, retry } =
@@ -46,7 +48,13 @@ function App() {
         )}
       </header>
 
-      <SearchBox value={query} onChange={setQuery} disabled={status === 'loading'} notFoundName={notFoundName} />
+      <SearchBox
+        value={query}
+        onChange={setQuery}
+        disabled={status === 'loading'}
+        notFoundName={nonLatinName ?? notFoundName}
+        notFoundNonLatin={nonLatinName !== null}
+      />
 
       <main className="app__main">
         {status === 'loading' && (

@@ -2,15 +2,23 @@ import { useEffect, useId, useRef } from 'react'
 
 export const MIN_SEARCH_LENGTH = 3
 
+/**
+ * Matches a letter of any script except Latin. All character names in the API use Latin letters,
+ * so text with such a letter (for example Cyrillic) cannot match and is not sent to the API.
+ */
+export const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u
+
 interface SearchBoxProps {
   value: string
   onChange: (value: string) => void
   disabled: boolean
   /** Search text that matched no characters, or null. */
   notFoundName: string | null
+  /** True when `notFoundName` was not searched because it has non-Latin letters. */
+  notFoundNonLatin: boolean
 }
 
-export function SearchBox({ value, onChange, disabled, notFoundName }: SearchBoxProps) {
+export function SearchBox({ value, onChange, disabled, notFoundName, notFoundNonLatin }: SearchBoxProps) {
   const inputId = useId()
   const messageId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -28,7 +36,7 @@ export function SearchBox({ value, onChange, disabled, notFoundName }: SearchBox
   if (length > 0 && length < MIN_SEARCH_LENGTH) {
     message = `Enter at least ${MIN_SEARCH_LENGTH} characters to search`
   } else if (notFoundName) {
-    message = `No characters found for “${notFoundName}”.`
+    message = `No characters found for “${notFoundName}”.${notFoundNonLatin ? ' Use Latin letters.' : ''}`
   }
 
   return (
