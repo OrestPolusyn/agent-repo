@@ -41,6 +41,26 @@ function isOnBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
   return clientX < left || clientX > right || clientY < top || clientY > bottom
 }
 
+/**
+ * Stops the rest of a double-click whose first click closed the dialog. Without this, its second
+ * click presses whatever was under the dialog, and its mousedown takes focus from the card.
+ * The next press or click that is not part of the double-click works as usual and ends this.
+ */
+function ignoreRestOfDoubleClick() {
+  const controller = new AbortController()
+  const ignore = (event: globalThis.MouseEvent) => {
+    if (event.detail <= 1) {
+      controller.abort()
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  const options = { capture: true, signal: controller.signal }
+  document.addEventListener('mousedown', ignore, options)
+  document.addEventListener('click', ignore, options)
+}
+
 /** Shows a character's details. The dialog is open for as long as this component is rendered. */
 export function CharacterModal({ character, onClose }: CharacterModalProps) {
   const titleId = useId()
@@ -60,20 +80,10 @@ export function CharacterModal({ character, onClose }: CharacterModalProps) {
     closeButtonRef.current?.focus()
   }, [])
 
-  // Esc does not close the dialog. This stops the key itself: preventing the dialog's "cancel" event
-  // is not enough, because the browser can still close the dialog on a second Esc in a row.
-  // The listener is on the document, so it works wherever the focus is.
-  useEffect(() => {
-    const ignoreEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') event.preventDefault()
-    }
-    document.addEventListener('keydown', ignoreEscape)
-    return () => document.removeEventListener('keydown', ignoreEscape)
-  }, [])
-
   const closeOnClick = (event: MouseEvent) => {
     if (event.detail > 1 && isOpeningRef.current) return
     dialogRef.current?.close()
+    ignoreRestOfDoubleClick()
   }
 
   return (
